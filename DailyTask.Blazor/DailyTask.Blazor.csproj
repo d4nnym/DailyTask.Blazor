@@ -8,8 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Models\Projects\" />
-    <Folder Include="Services\" />
+    <Folder Include="Models\Tasks\" />
   </ItemGroup>
 
 </Project>

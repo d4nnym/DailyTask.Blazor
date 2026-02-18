@@ -1,0 +1,84 @@
+﻿@page "/projects"
+@using DailyTask.Blazor.Models.Projects
+@inject DailyTask.Blazor.Services.ProjectsApiClient Api
+
+<h3>Projects</h3>
+
+<div style="margin-bottom: 1rem;">
+    <button class="btn btn-primary" @onclick="CreateDemo">Create demo project</button>
+</div>
+
+@if (_loading)
+{
+    <p>Loading...</p>
+}
+else if (_error is not null)
+{
+    <p style="color:red">@_error</p>
+}
+else if (_projects.Count == 0)
+{
+    <p>No projects yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Created (UTC)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in _projects)
+            {
+                <tr>
+                    <td>@p.Name</td>
+                    <td>@p.Description</td>
+                    <td>@p.CreatedAtUtc.ToString("u")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private List<ProjectResponse> _projects = [];
+
+    protected override async Task OnInitializedAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _projects = (await Api.GetAllAsync()).ToList();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task CreateDemo()
+    {
+        try
+        {
+            await Api.CreateAsync(new CreateProjectRequest("Proyecto desde Blazor", "Creado desde UI"));
+            await Reload();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

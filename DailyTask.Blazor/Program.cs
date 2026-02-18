@@ -1,10 +1,18 @@
 using DailyTask.Blazor.Components;
+using DailyTask.Blazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.AddHttpClient("DailyTaskApi", client =>
+{
+    client.BaseAddress = new Uri("http://localhost:5149/");
+});
+
+builder.Services.AddScoped<ProjectsApiClient>();
 
 var app = builder.Build();
 
