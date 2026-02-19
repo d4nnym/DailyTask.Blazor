@@ -1,0 +1,60 @@
+﻿@page "/projects/create"
+@rendermode InteractiveServer
+@using DailyTask.Blazor.Models.Projects
+@inject DailyTask.Blazor.Services.ProjectsApiClient Api
+@inject NavigationManager Nav
+
+<h3>Create Project</h3>
+
+<div class="mb-3">
+    <label class="form-label">Name</label>
+    <input class="form-control" @bind="_name" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Description</label>
+    <textarea class="form-control" @bind="_description"></textarea>
+</div>
+
+<button type="button"  class="btn btn-primary" @onclick="Create" disabled="@_saving">Create</button>
+<button type="button"  class="btn btn-secondary ms-2" @onclick="Cancel" disabled="@_saving">Cancel</button>
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-danger mt-3">@_error</div>
+}
+
+@code {
+    private string _name = "";
+    private string? _description;
+    private bool _saving;
+    private string? _error;
+
+    private async Task Create()
+    {
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(_name))
+        {
+            _error = "Name is required.";
+            return;
+        }
+
+        try
+        {
+            _saving = true;
+            await Api.CreateAsync(new CreateProjectRequest(_name, _description));
+            Nav.NavigateTo("/projects");
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => Nav.NavigateTo("/projects");
+}

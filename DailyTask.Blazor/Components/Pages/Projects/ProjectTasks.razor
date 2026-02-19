@@ -1,0 +1,181 @@
+﻿@page "/projects/{ProjectId:guid}/tasks"
+@rendermode InteractiveServer
+@using DailyTask.Blazor.Models.Tasks
+@inject DailyTask.Blazor.Services.TasksApiClient TasksApi
+@inject NavigationManager Nav
+
+<h3>Tasks</h3>
+
+<div class="mb-3">
+    <button class="btn btn-secondary" @onclick="Back">Back</button>
+</div>
+
+<h5>Create Task</h5>
+
+<div class="mb-3">
+    <label class="form-label">Title</label>
+    <input class="form-control" @bind="_title" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Notes</label>
+    <textarea class="form-control" @bind="_notes"></textarea>
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Due (UTC) (optional)</label>
+    <input class="form-control" @bind="_dueAtText" placeholder="2026-02-14T18:00:00Z or empty" />
+</div>
+
+<button type="button"  class="btn btn-primary" @onclick="CreateTask" disabled="@_saving">Add Task</button>
+
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="alert alert-danger mt-3">@_error</div>
+}
+
+<hr />
+
+@if (_loading)
+{
+    <p>Loading...</p>
+}
+else if (_tasks.Count == 0)
+{
+    <p>No tasks yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Done</th>
+                <th>Title</th>
+                <th>Notes</th>
+                <th>Due (UTC)</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in _tasks)
+            {
+                <tr>
+                    <td>
+                        <input type="checkbox" checked="@t.IsDone" @onchange="() => ToggleDone(t)" />
+                    </td>
+                    <td>@t.Title</td>
+                    <td>@t.Notes</td>
+                    <td>@(t.DueAtUtc?.ToString("u") ?? "-")</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" @onclick="() => Delete(t)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter] public Guid ProjectId { get; set; }
+
+    private bool _loading = true;
+    private bool _saving;
+    private string? _error;
+
+    private List<TaskResponse> _tasks = [];
+
+    private string _title = "";
+    private string? _notes;
+    private string? _dueAtText;
+
+    protected override async Task OnParametersSetAsync() => await Reload();
+
+    private async Task Reload()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _tasks = (await TasksApi.GetByProjectAsync(ProjectId)).ToList();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task CreateTask()
+    {
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(_title))
+        {
+            _error = "Title is required.";
+            return;
+        }
+
+        DateTime? due = null;
+        if (!string.IsNullOrWhiteSpace(_dueAtText))
+        {
+            if (!DateTime.TryParse(_dueAtText, out var parsed))
+            {
+                _error = "Invalid date. Use ISO format like 2026-02-14T18:00:00Z";
+                return;
+            }
+            due = DateTime.SpecifyKind(parsed, DateTimeKind.Utc);
+        }
+
+        try
+        {
+            _saving = true;
+            await TasksApi.CreateAsync(ProjectId, new CreateTaskRequest(_title, _notes, due));
+            _title = "";
+            _notes = null;
+            _dueAtText = null;
+            await Reload();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task ToggleDone(TaskResponse t)
+    {
+        try
+        {
+            if (!t.IsDone)
+                await TasksApi.CompleteAsync(t.Id);
+
+            await Reload();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task Delete(TaskResponse t)
+    {
+        try
+        {
+            await TasksApi.DeleteAsync(t.Id);
+            await Reload();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void Back() => Nav.NavigateTo("/projects");
+}

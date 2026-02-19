@@ -13,6 +13,7 @@ builder.Services.AddHttpClient("DailyTaskApi", client =>
 });
 
 builder.Services.AddScoped<ProjectsApiClient>();
+builder.Services.AddScoped<TasksApiClient>();
 
 var app = builder.Build();
 

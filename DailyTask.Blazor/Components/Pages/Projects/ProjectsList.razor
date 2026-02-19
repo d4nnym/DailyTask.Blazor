@@ -1,11 +1,22 @@
 ﻿@page "/projects"
+@rendermode InteractiveServer
 @using DailyTask.Blazor.Models.Projects
 @inject DailyTask.Blazor.Services.ProjectsApiClient Api
 
 <h3>Projects</h3>
 
-<div style="margin-bottom: 1rem;">
+<!-- <div style="margin-bottom: 1rem;">
     <button class="btn btn-primary" @onclick="CreateDemo">Create demo project</button>
+</div>-->
+
+<div class="mb-3">
+    <a class="btn btn-primary me-2" href="/projects/create">
+        Create Project
+    </a>
+
+    <button class="btn btn-outline-secondary" @onclick="CreateDemo">
+        Create Demo Project
+    </button>
 </div>
 
 @if (_loading)
@@ -37,6 +48,9 @@ else
                     <td>@p.Name</td>
                     <td>@p.Description</td>
                     <td>@p.CreatedAtUtc.ToString("u")</td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary" href="@($"/projects/{p.Id}/tasks")">Tasks</a>
+                    </td>
                 </tr>
             }
         </tbody>
